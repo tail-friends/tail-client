@@ -13,15 +13,27 @@ export const useGuides = () =>
     staleTime: 5 * 60 * 1000,
   });
 
+// 서버에서 받은 가이드 하나를 목록 캐시에 넣는다
+export function useSetGuide() {
+  const queryClient = useQueryClient();
+  return (guide: Guide) =>
+    queryClient.setQueryData<Guide[]>(["guides"], (list) =>
+      list?.map((g) => (g.id === guide.id ? guide : g)),
+    );
+}
+
 // 저장한 가이드를 목록 캐시에도 넣어, 다른 화면에 갔다 와도 저장한 내용이 보이게 한다
 export function useSaveGuide() {
-  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, content }: { id: number; content: Content }) =>
-      saveGuide(id, content),
-    onSuccess: (saved) =>
-      queryClient.setQueryData<Guide[]>(["guides"], (list) =>
-        list?.map((g) => (g.id === saved.id ? saved : g)),
-      ),
+    mutationFn: ({
+      id,
+      content,
+      baseSavedAt,
+    }: {
+      id: number;
+      content: Content;
+      baseSavedAt?: string | null;
+    }) => saveGuide(id, content, baseSavedAt),
+    onSuccess: useSetGuide(),
   });
 }
