@@ -15,7 +15,7 @@ import SpeciesTable, { type Species } from "./SpeciesTable";
 type Editing = { target?: Species; draft: Partial<Species>; error?: string };
 
 export default function SpeciesManager() {
-  const { data: species } = useSpecies();
+  const { data, isError, refetch } = useSpecies();
   const { mutateAsync: saveSpecies, isPending: saving } = useSaveSpecies();
   const { mutateAsync: setHidden, isPending: hiddenPending } = useSetHidden();
   const [query, setQuery] = useState("");
@@ -29,8 +29,10 @@ export default function SpeciesManager() {
     return () => clearTimeout(id);
   }, [toast]);
 
-  // shortcut: 불러오는 중·실패 화면은 시안이 없어 비워 둔다 (가이드 화면과 같음), 시안 나오면 추가
-  if (!species) return null;
+  // shortcut: 불러오는 중 화면은 시안이 없어 비워 둔다 (가이드 화면과 같음), 시안 나오면 추가
+  if (!data && !isError) return null;
+  const failed = !data;
+  const species = data ?? [];
 
   const q = query.trim();
   const rows = q ? species.filter((s) => s.name.includes(q)) : species;
@@ -52,21 +54,32 @@ export default function SpeciesManager() {
   }
 
   // 숨기기는 확인창을 거치고, 다시 보이기는 바로 저장한다
-  async function changeHidden(s: Species, hidden: boolean, done: string) {
+  async function changeHidden(
+    s: Species,
+    hidden: boolean,
+    done: string,
+    failed: string,
+  ) {
     if (hiddenPending) return;
+    let message = done;
     try {
       await setHidden({ id: s.id, hidden });
     } catch {
-      // 확인창은 닫지 않아 바로 다시 시도할 수 있다
-      return setToast("저장하지 못했어요 · 다시 시도해 주세요");
+      message = failed;
     }
+    // 성공이든 실패든 확인창은 닫고 결과는 목록 위 토스트로 알린다
     setHiding(undefined);
-    setToast(done);
+    setToast(message);
   }
 
   function toggleHidden(s: Species) {
     if (!s.hidden) return setHiding(s);
-    changeHidden(s, false, `${s.name}을(를) 다시 보이게 했어요`);
+    changeHidden(
+      s,
+      false,
+      `${s.name}을(를) 다시 보이게 했어요`,
+      "저장하지 못했어요 · 다시 시도해 주세요",
+    );
   }
 
   function hide() {
@@ -75,6 +88,7 @@ export default function SpeciesManager() {
       s,
       true,
       `${s.name}을(를) 숨겼어요 · 앱 새 등록 목록에서 빠졌어요`,
+      `${s.name}을(를) 숨기지 못했어요 · 잠시 후 다시 시도해 주세요`,
     );
   }
 
@@ -84,9 +98,11 @@ export default function SpeciesManager() {
         <div className="flex items-center gap-3">
           <div className="flex-1">
             <h2 className="text-title-lg">
-              {q
-                ? `종 목록 · 검색 결과 ${rows.length}종`
-                : `종 목록 · ${species.length}종`}
+              {failed
+                ? "종 목록"
+                : q
+                  ? `종 목록 · 검색 결과 ${rows.length}종`
+                  : `종 목록 · ${species.length}종`}
             </h2>
             <p className="text-caption text-fg-tertiary mt-0.5">
               저장하면 앱의 종 선택 목록에 바로 반영돼요 · 숨긴 종은 회색으로
@@ -101,17 +117,31 @@ export default function SpeciesManager() {
           onEdit={(s) => setEditing({ target: s, draft: s })}
           onToggleHidden={toggleHidden}
           empty={
-            <div className="flex flex-1 flex-col items-center justify-center gap-2.5">
-              <p className="text-title-lg">
-                &apos;{q}&apos;와 맞는 종이 없어요
-              </p>
-              <p className="text-body text-fg-secondary">
-                철자를 확인하거나 새 종으로 추가해 주세요.
-              </p>
-              <Button onClick={() => setEditing({ draft: { name: q } })}>
-                + {q} 종 추가
-              </Button>
-            </div>
+            failed ? (
+              // Figma W-3j
+              <div
+                role="alert"
+                className="flex flex-1 flex-col items-center justify-center gap-2.5"
+              >
+                <p className="text-title-lg">종 목록을 불러오지 못했어요</p>
+                <p className="text-body text-fg-secondary">
+                  잠시 후 다시 시도해 주세요. 계속되면 개발팀에 알려 주세요.
+                </p>
+                <Button onClick={() => refetch()}>다시 불러오기</Button>
+              </div>
+            ) : (
+              <div className="flex flex-1 flex-col items-center justify-center gap-2.5">
+                <p className="text-title-lg">
+                  &apos;{q}&apos;와 맞는 종이 없어요
+                </p>
+                <p className="text-body text-fg-secondary">
+                  철자를 확인하거나 새 종으로 추가해 주세요.
+                </p>
+                <Button onClick={() => setEditing({ draft: { name: q } })}>
+                  + {q} 종 추가
+                </Button>
+              </div>
+            )
           }
         />
       </main>
