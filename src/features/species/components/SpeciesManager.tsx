@@ -54,21 +54,32 @@ export default function SpeciesManager() {
   }
 
   // 숨기기는 확인창을 거치고, 다시 보이기는 바로 저장한다
-  async function changeHidden(s: Species, hidden: boolean, done: string) {
+  async function changeHidden(
+    s: Species,
+    hidden: boolean,
+    done: string,
+    failed: string,
+  ) {
     if (hiddenPending) return;
+    let message = done;
     try {
       await setHidden({ id: s.id, hidden });
     } catch {
-      // 확인창은 닫지 않아 바로 다시 시도할 수 있다
-      return setToast("저장하지 못했어요 · 다시 시도해 주세요");
+      message = failed;
     }
+    // 성공이든 실패든 확인창은 닫고 결과는 목록 위 토스트로 알린다
     setHiding(undefined);
-    setToast(done);
+    setToast(message);
   }
 
   function toggleHidden(s: Species) {
     if (!s.hidden) return setHiding(s);
-    changeHidden(s, false, `${s.name}을(를) 다시 보이게 했어요`);
+    changeHidden(
+      s,
+      false,
+      `${s.name}을(를) 다시 보이게 했어요`,
+      "저장하지 못했어요 · 다시 시도해 주세요",
+    );
   }
 
   function hide() {
@@ -77,6 +88,7 @@ export default function SpeciesManager() {
       s,
       true,
       `${s.name}을(를) 숨겼어요 · 앱 새 등록 목록에서 빠졌어요`,
+      `${s.name}을(를) 숨기지 못했어요 · 잠시 후 다시 시도해 주세요`,
     );
   }
 
