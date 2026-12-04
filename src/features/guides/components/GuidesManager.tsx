@@ -8,11 +8,14 @@ import { sections, type Content, type Guide, type Section } from "../data";
 import { useGuides, useSaveGuide } from "../queries";
 import AppCardPreview from "./AppCardPreview";
 import GuideEditor from "./GuideEditor";
+import GuidesError from "./GuidesError";
 import SpeciesList from "./SpeciesList";
 
 export default function GuidesManager() {
-  const { data } = useGuides();
-  // shortcut: 불러오는 중·실패 화면은 시안이 없어 비워 둔다, 시안 나오면 추가
+  const { data, isError, refetch } = useGuides();
+  // 이미 받은 목록이 있으면 갱신이 실패해도 편집 화면(고치던 내용)을 그대로 둔다
+  if (isError && !data) return <GuidesError onRetry={() => refetch()} />;
+  // shortcut: 불러오는 중 화면은 시안이 없어 비워 둔다, 시안 나오면 추가
   return data?.length ? <Editor guides={data} /> : null;
 }
 

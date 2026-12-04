@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { loadQuery } from "@/lib/loadError";
 import { getSpecies, saveSpecies, setHidden } from "./api";
 import type { Species } from "./components/SpeciesTable";
 
@@ -8,8 +9,7 @@ export const useSpecies = () =>
   useQuery({
     queryKey: speciesKey,
     queryFn: getSpecies,
-    // 대시보드(useStats)처럼 실패하면 기다리지 않고 바로 실패로 둔다
-    retry: false,
+    ...loadQuery,
   });
 
 // 서버가 저장한 종으로 목록 캐시를 바꾼다. 처음 보는 id면 새로 추가한 종이라 끝에 붙인다
