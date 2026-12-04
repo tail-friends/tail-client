@@ -5,6 +5,7 @@ type GuideResponse = {
   speciesId: number;
   name: string;
   sections: { key: string; body: string; updatedAt: string }[];
+  savedAt?: string | null;
 };
 
 // 서버 섹션 키. 읽을 때와 저장할 때 모두 이 표로 칸을 찾는다
@@ -24,6 +25,7 @@ function toGuide({
   speciesId,
   name,
   sections: guideSections,
+  savedAt,
 }: GuideResponse): Guide {
   const content = Object.fromEntries(sections.map((s) => [s, ""])) as Content;
   for (const { key, body } of guideSections) {
@@ -40,7 +42,13 @@ function toGuide({
     name,
     content,
     updatedAt: latest?.replaceAll("-", "."),
+    savedAt,
   };
+}
+
+// 편집용 조회라 저장 시각(savedAt)이 함께 온다
+export async function fetchGuide(id: number) {
+  return toGuide(await getData<GuideResponse>(`/admin/species/${id}/guide`));
 }
 
 // shortcut: 목록에 수정 날짜가 없어 종마다 가이드를 따로 불러온다, 종이 많아지면 서버에 목록용 API 요청
@@ -49,15 +57,18 @@ export async function fetchGuides() {
   const { species } = await getData<{ species: { id: number }[] }>(
     "/admin/species",
   );
-  const guides = await Promise.all(
-    species.map(({ id }) => getData<GuideResponse>(`/species/${id}/guide`)),
-  );
-  return guides.map(toGuide);
+  return Promise.all(species.map(({ id }) => fetchGuide(id)));
 }
 
-// 보낸 섹션으로 가이드 전체가 바뀐다. 빈 칸은 보내지 않아 서버에서 지워진다
-export async function saveGuide(id: number, content: Content) {
+// 보낸 섹션으로 가이드 전체가 바뀐다. 빈 칸은 보내지 않아 서버에서 지워진다.
+// baseSavedAt(고치기 시작한 가이드의 저장 시각) 뒤에 다른 저장이 있었으면 서버가 409를 준다
+export async function saveGuide(
+  id: number,
+  content: Content,
+  baseSavedAt?: string | null,
+) {
   const body = {
+    baseSavedAt,
     sections: sections
       .filter((s) => content[s].trim())
       .map((s) => ({ key: sectionKeys[s], body: content[s] })),
