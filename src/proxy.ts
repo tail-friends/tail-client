@@ -8,7 +8,8 @@ export function proxy(request: NextRequest) {
   return NextResponse.redirect(new URL("/login", request.url));
 }
 
-// /login, _next, 점이 든 정적 파일(favicon.ico, robots.txt, public/ 이미지)은 제외한다
+// /login, _next, 점이 든 정적 파일(favicon.ico, robots.txt, public/ 이미지)은 제외한다.
+// api/는 next.config.ts rewrites가 API 서버로 넘기는 요청이라 제외한다 (proxy가 rewrites보다 먼저 돈다)
 export const config = {
-  matcher: ["/((?!login$|_next/|.*\\.).*)"],
+  matcher: ["/((?!login$|_next/|api/|.*\\.).*)"],
 };
