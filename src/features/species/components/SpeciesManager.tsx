@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Button from "@/components/Button";
 import Toast from "@/components/Toast";
+import { withObject } from "@/lib/josa";
 import type { Stats } from "@/features/dashboard/api";
 import { useStats } from "@/features/dashboard/queries";
 import { inputError } from "../api";
@@ -55,7 +56,7 @@ export default function SpeciesManager() {
       return setToast("저장하지 못했어요 · 입력한 내용은 그대로예요");
     }
     setEditing(undefined);
-    setToast(`${next.name}을(를) 저장했어요 · 앱 종 목록에 반영됐어요`);
+    setToast(`${withObject(next.name)} 저장했어요 · 앱 종 목록에 반영됐어요`);
   }
 
   // 숨기기는 확인창을 거치고, 다시 보이기는 바로 저장한다
@@ -82,7 +83,7 @@ export default function SpeciesManager() {
     changeHidden(
       s,
       false,
-      `${s.name}을(를) 다시 보이게 했어요`,
+      `${withObject(s.name)} 다시 보이게 했어요`,
       "저장하지 못했어요 · 다시 시도해 주세요",
     );
   }
@@ -92,8 +93,8 @@ export default function SpeciesManager() {
     changeHidden(
       s,
       true,
-      `${s.name}을(를) 숨겼어요 · 앱 새 등록 목록에서 빠졌어요`,
-      `${s.name}을(를) 숨기지 못했어요 · 잠시 후 다시 시도해 주세요`,
+      `${withObject(s.name)} 숨겼어요 · 앱 새 등록 목록에서 빠졌어요`,
+      `${withObject(s.name)} 숨기지 못했어요 · 잠시 후 다시 시도해 주세요`,
     );
   }
 
@@ -170,7 +171,7 @@ export default function SpeciesManager() {
       )}
       {hiding && (
         <HideDialog
-          title={`${hiding.name}을(를) 숨길까요?`}
+          title={`${withObject(hiding.name)} 숨길까요?`}
           message={`이 종을 키우는 개체${countLabel(stats, hiding.id)}는 그대로 있어요.\n앱의 새 등록 종 목록에서만 빠지고, 언제든 다시 보이게 할 수 있어요.`}
           pending={hiddenPending}
           onCancel={() => setHiding(undefined)}
