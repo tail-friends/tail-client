@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import Button from "@/components/Button";
 import Toast from "@/components/Toast";
+import type { Stats } from "@/features/dashboard/api";
+import { useStats } from "@/features/dashboard/queries";
 import { inputError } from "../api";
 import { useSaveSpecies, useSetHidden, useSpecies } from "../queries";
 import HideDialog from "./HideDialog";
@@ -22,6 +24,8 @@ export default function SpeciesManager() {
   const [editing, setEditing] = useState<Editing>();
   const [hiding, setHiding] = useState<Species>();
   const [toast, setToast] = useState<string>();
+  // 개체 수를 못 불러와도 숨기기는 되어야 하므로 오류 화면으로 넘기지 않는다
+  const { data: stats } = useStats({ enabled: !!hiding, throwOnError: false });
 
   useEffect(() => {
     if (!toast) return;
@@ -166,9 +170,7 @@ export default function SpeciesManager() {
       {hiding && (
         <HideDialog
           title={`${hiding.name}을(를) 숨길까요?`}
-          message={
-            "이 종을 키우는 개체는 그대로 있어요.\n앱의 새 등록 종 목록에서만 빠지고, 언제든 다시 보이게 할 수 있어요."
-          }
+          message={`이 종을 키우는 개체${hidingCount(stats, hiding.id)}는 그대로 있어요.\n앱의 새 등록 종 목록에서만 빠지고, 언제든 다시 보이게 할 수 있어요.`}
           pending={hiddenPending}
           onCancel={() => setHiding(undefined)}
           onConfirm={hide}
@@ -182,4 +184,10 @@ export default function SpeciesManager() {
       )}
     </>
   );
+}
+
+// 통계에 없는 종(0마리)이나 못 불러온 경우는 숫자 없이 둔다
+function hidingCount(stats: Stats | undefined, id: number) {
+  const count = stats?.speciesCounts.find((c) => c.speciesId === id)?.count;
+  return count ? ` ${count}마리` : "";
 }
