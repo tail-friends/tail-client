@@ -22,7 +22,7 @@ npm run dev        # http://localhost:3000
 
 ## 환경 변수
 
-`npm run dev`는 `.env.development`의 값을 자동으로 씁니다. 다른 주소를 쓰려면 `.env.local`에 같은 이름으로 덮어씁니다. 배포 환경에서는 직접 설정해야 합니다.
+`npm run dev`는 `.env.development`의 값을 자동으로 씁니다. 다른 주소를 쓰려면 `.env.local`에 같은 이름으로 덮어씁니다. 배포(Vercel) 환경의 값과 설정은 [docs/deploy.md](docs/deploy.md)를 봅니다.
 
 | 이름                           | 설명                                                          |
 | ------------------------------ | ------------------------------------------------------------- |
