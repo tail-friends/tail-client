@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { loadQuery } from "@/lib/loadError";
 import { getStats } from "./api";
 
-// 종 화면 숨기기 확인창도 개체 수를 위해 같은 캐시를 쓴다
+// 다른 화면도 같은 캐시를 쓸 수 있게 일부 설정만 바꿔 쓴다
 export const useStats = (options?: {
   enabled?: boolean;
   throwOnError?: boolean;
